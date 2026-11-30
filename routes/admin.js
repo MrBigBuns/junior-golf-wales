@@ -173,8 +173,16 @@ function eventFromSubmission(sub, clubs) {
   // "Junior Open 9 Hole Competition" -> "Mold Junior Open (9 holes)": the club can run
   // a 9 and an 18 hole round on the same day, so the titles must tell them apart.
   const titleHoles = title.match(/\b(\d{1,2})[\s-]*holes?\b/i);
-  if (shortClub && titleHoles && /^juniors?\s+open\b/i.test(title)) {
-    title = `${shortClub} Junior Open (${titleHoles[1]} holes)`;
+  // "9 Hole Junior Open - Blue Tees" -> "Haverfordwest Junior Open (9 holes, Blue Tees)": the
+  // hole count and any tee or section note go in brackets, so two rounds on one day stay apart.
+  const juniorOpen = /\bjuniors?\s+open\b/i;
+  const clubWords = shortClub.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const note = title.replace(/\b\d{1,2}[\s-]*holes?\b/i, '').replace(juniorOpen, '')
+    .replace(clubWords ? new RegExp('\\b' + clubWords + '\\b', 'i') : /$^/, '')
+    .replace(/\bcomp\w*\b/i, '').replace(/[-–:,()]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (shortClub && juniorOpen.test(title) && (titleHoles || /\s[-–]\s/.test(title))) {
+    const bits = [titleHoles ? `${titleHoles[1]} holes` : null, note || null].filter(Boolean);
+    title = `${shortClub} Junior Open (${bits.join(', ')})`;
   } else if (shortClub && /^juniors?\s+open\b/i.test(title)) {
     title = title.replace(/^juniors?\s+open\b/i, `${shortClub} Junior Open`);
   }
