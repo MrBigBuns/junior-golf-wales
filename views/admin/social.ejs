@@ -368,11 +368,11 @@
 <div class="detail-card" id="new">
   <h3 class="detail-card-heading">New events card</h3>
   <p class="course-address">Several newly added events on one card. Tick the ones to announce (those added in the last 7 days are ticked to start with). For a single event, use the event card above.</p>
-  <form method="get" action="/admin/social#new" class="social-form">
+  <form method="get" action="/admin/social#new" class="social-form new-pick">
     <%- hidden() %>
     <input type="hidden" name="picked" value="1">
     <% if (newList.length === 0) { %><p>No upcoming events yet.</p><% } %>
-    <ul class="social-recent" style="list-style: none; padding-left: 0;">
+    <ul class="social-recent new-pick-list">
       <% newList.forEach(function(e) { %>
         <li><label><input type="checkbox" name="new" value="<%= e.id %>" <%= newPicked.has(e.id) ? 'checked' : '' %>> <%= e.title %></label> <span class="muted small">· <%= e.club_name %> · <%= fmtDate(e.date_start, { day: 'numeric', month: 'short', year: 'numeric' }) %> · added <%= fmtDate(e.created_at, { day: 'numeric', month: 'short' }) %></span></li>
       <% }); %>
@@ -464,6 +464,12 @@
 <style>
   .social-form { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; margin: 0.5rem 0; }
   .social-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--text-secondary); }
+  /* New events card: one tick box and its event per line */
+  .new-pick { display: block; }
+  .new-pick-list { list-style: none; padding-left: 0; margin: 0.5rem 0 0.75rem; }
+  .new-pick-list li { margin: 0.4rem 0; }
+  .new-pick-list label { display: inline-flex; flex-direction: row; align-items: center; gap: 0.5rem; font-size: 0.95rem; color: var(--text-primary, inherit); }
+  .new-pick-list input[type="checkbox"] { width: auto; margin: 0; flex: none; }
   .social-form select, .social-form input[type=date] { padding: 7px 8px; border: 1px solid var(--border); border-radius: 6px; font: inherit; max-width: 100%; }
   .social-form label { min-width: 0; max-width: 100%; }
   .social-form select[name=event], .social-form select[name=club], .social-form select[name=tip] { width: 28rem; max-width: 100%; }
