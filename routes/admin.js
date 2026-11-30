@@ -1187,6 +1187,13 @@ router.get('/social', asyncHandler(async (req, res) => {
   const spotPhoto = spot ? await chosenPhoto(spot.id, req.query.photo) : null;
   const tip = social.tipByNumber(req.query.tip);
   const tours = await social.tourList(pool);
+  const newList = await social.newEventsList(pool);
+  // Ticked events: what was submitted, else everything added in the last 7 days
+  const weekAgo = Date.now() - 7 * 86400000;
+  const picked = req.query.picked
+    ? [].concat(req.query.new || []).map(Number).filter(n => n > 0)
+    : newList.filter(e => new Date(e.created_at).getTime() >= weekAgo).map(e => e.id);
+  const newEvents = await social.newEventsByIds(pool, picked);
   const tour = req.query.tour ? await social.tourData(pool, req.query.tour) : null;
   // Club photos to choose from on the single event card and the Good luck card
   const eventPhotos = event ? await social.spotlightPhotos(pool, event.club_id) : [];
@@ -1199,6 +1206,10 @@ router.get('/social', asyncHandler(async (req, res) => {
     PUBLIC_URL: social.PUBLIC_URL,
     eventPhotos, eventPhoto, goodPhotos, goodPhoto, goodPhotoClub,
     period, events, upcoming, recent, tag, event, day, dayEvents, clubs, spot, tip, tips: social.TIPS,
+    newList, newPicked: new Set(newEvents.map(e => e.id)), newEvents: newEvents.length ? newEvents : null,
+    newPages: newEvents.length ? Object.fromEntries(Object.keys(social.SIZES).map(k => [k, social.newEventsPages(newEvents, k)])) : null,
+    newCaptions: newEvents.length ? social.newEventsCaptions(newEvents) : null,
+    newHead: newEvents.length ? social.newEventsHead(newEvents) : null,
     tours, tour: tour && tour.events.length ? tour : null, tourPick: req.query.tour ? Number(req.query.tour) || 0 : 0,
     tourPages: tour && tour.events.length ? Object.fromEntries(Object.keys(social.SIZES).map(k => [k, social.tourPages(tour, k)])) : null,
     tourCaptions: tour && tour.events.length ? social.tourCaptions(tour) : null,
@@ -1229,6 +1240,21 @@ router.get('/social/roundup', asyncHandler(async (req, res) => {
     selfUrl: (sz, pg) => `/admin/social/roundup?${base}&size=${sz}&page=${pg || 1}`,
     backUrl: `/admin/social?${base}`,
     fileName: `wales-junior-golf-${period.period}-${period.start}${period.region ? '-' + period.region.toLowerCase() : ''}-${size}-${card.page}.png`
+  });
+}));
+
+// The new-events card itself: the ticked events on one card (same look as the round-up)
+router.get('/social/new', asyncHandler(async (req, res) => {
+  const events = await social.newEventsByIds(pool, req.query.ids ? String(req.query.ids).split(',') : []);
+  if (!events.length) return res.status(404).send('No events chosen');
+  const size = cardSize(req.query.size);
+  const card = social.newEventsPage(events, size, req.query.page);
+  const ids = events.map(e => e.id).join(',');
+  res.render('admin/cards/roundup', {
+    layout: false, period: social.newEventsHead(events), card, size, sizes: social.SIZES, host: social.PUBLIC_HOST, embed: !!req.query.embed,
+    selfUrl: (sz, pg) => `/admin/social/new?ids=${ids}&size=${sz}&page=${pg || 1}`,
+    backUrl: `/admin/social#new`,
+    fileName: `new-events-${size}-${card.page}.png`
   });
 }));
 
